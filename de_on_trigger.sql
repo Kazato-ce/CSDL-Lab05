@@ -1,0 +1,97 @@
+CREATE TRIGGER trg_De101_ThemCTDV
+ON CHITIETTTDV
+AFTER INSERT
+AS
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM INSERTED i
+        JOIN DICHVU dv ON i.MaDV = dv.MaDV
+        WHERE i.ThanhTien <> i.ChiSoDV * dv.DonGia
+    )
+    BEGIN
+        RAISERROR(N'Thành tiền phải bằng chỉ số dịch vụ nhân đơn giá', 16, 1);
+        ROLLBACK TRANSACTION;
+        RETURN;
+    END
+END;
+GO
+
+CREATE TRIGGER trg_De102_SuaCTDV
+ON CHITIETTTDV
+AFTER UPDATE
+AS
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM INSERTED i
+        JOIN DICHVU dv ON i.MaDV = dv.MaDV
+        WHERE i.ThanhTien <> i.ChiSoDV * dv.DonGia
+    )
+    BEGIN
+        RAISERROR(N'Thành tiền phải bằng chỉ số dịch vụ nhân đơn giá', 16, 1);
+        ROLLBACK TRANSACTION;
+        RETURN;
+    END
+END;
+GO
+
+CREATE TRIGGER trg_De201_ThemCTDV
+ON CHITIETTTDV
+AFTER INSERT
+AS
+BEGIN
+    UPDATE PHIEUTINHTIEN
+    SET SoTienDichVu = ISNULL((
+        SELECT SUM(ThanhTien)
+        FROM CHITIETTTDV
+        WHERE MaPTT = PHIEUTINHTIEN.MaPTT
+    ), 0)
+    WHERE MaPTT IN (SELECT MaPTT FROM INSERTED);
+END;
+GO
+
+CREATE TRIGGER trg_De202_XoaCTDV
+ON CHITIETTTDV
+AFTER DELETE
+AS
+BEGIN
+    UPDATE PHIEUTINHTIEN
+    SET SoTienDichVu = ISNULL((
+        SELECT SUM(ThanhTien)
+        FROM CHITIETTTDV
+        WHERE MaPTT = PHIEUTINHTIEN.MaPTT
+    ), 0)
+    WHERE MaPTT IN (SELECT MaPTT FROM DELETED);
+END;
+GO
+
+CREATE TRIGGER trg_De301_ThemCTDT
+ON CHITIETDT
+AFTER INSERT
+AS
+BEGIN
+    UPDATE DONTHUOC
+    SET TriGiaDT = ISNULL((
+        SELECT SUM(ThanhTien)
+        FROM CHITIETDT
+        WHERE MaDT = DONTHUOC.MaDT
+    ), 0)
+    WHERE MaDT IN (SELECT MaDT FROM INSERTED);
+END;
+GO
+
+CREATE TRIGGER trg_De302_XoaCTDT
+ON CHITIETDT
+AFTER DELETE
+AS
+BEGIN
+    UPDATE DONTHUOC
+    SET TriGiaDT = ISNULL((
+        SELECT SUM(ThanhTien)
+        FROM CHITIETDT
+        WHERE MaDT = DONTHUOC.MaDT
+    ), 0)
+    WHERE MaDT IN (SELECT MaDT FROM DELETED);
+END;
+GO
